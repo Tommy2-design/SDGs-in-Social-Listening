@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activity 3 — Identifying SDG Themes in Listening Data</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Lora:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #fdf8f0;
+    --warm: #f5ede0;
+    --ink: #1c1c2e;
+    --mid: #5c5c7a;
+    --rule: #e0d8cc;
+    --sdg1: #e5243b;  /* No poverty */
+    --sdg3: #4c9f38;  /* Good health */
+    --sdg12: #bf8b2e; /* Responsible consumption */
+    --sdg13: #3f7e44; /* Climate action */
+    --sdg15: #56c02b; /* Life on land */
+    --sdg17: #19486a; /* Partnerships */
+    --green: #2d6a4f;
+    --green-light: #d8f3dc;
+    --orange: #c06000;
+    --orange-light: #fff3e0;
+    --blue: #1a3a6e;
+    --blue-light: #e3eeff;
+    --red-light: #fdecea;
+    --red: #b71c1c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    line-height: 1.7;
+  }
+
+  /* HERO */
+  .hero {
+    background: var(--ink);
+    padding: 72px 48px 60px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-circles {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .hero-circle {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0.15;
+  }
+  .hero-content { position: relative; max-width: 900px; margin: 0 auto; }
+  .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.8);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-family: 'Lora', serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 600;
+    line-height: 1.2;
+    color: #fff;
+    max-width: 640px;
+    margin-bottom: 16px;
+  }
+  .hero p { color: rgba(255,255,255,0.65); font-size: 16px; max-width: 560px; }
+
+  /* UN GOAL STRIP */
+  .sdg-strip {
+    display: flex;
+    gap: 0;
+    overflow: hidden;
+    border-bottom: 1px solid var(--rule);
+  }
+  .sdg-chip {
+    flex: 1;
+    height: 8px;
+  }
+
+  /* LAYOUT */
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 32px; }
+  .section { padding: 52px 0; border-bottom: 1px solid var(--rule); }
+  .section:last-of-type { border-bottom: none; }
+
+  .label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .label::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+
+  /* CARDS */
+  .card {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 28px 30px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-family: 'Lora', serif;
+    font-size: 21px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .card p, .card li { font-size: 15px; color: #3c3c58; }
+  .card ul { padding-left: 18px; }
+  .card li { margin-bottom: 7px; }
+
+  /* SDG WHEEL / GRID */
+  .sdg-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 24px 0;
+  }
+  .sdg-tile {
+    border-radius: 8px;
+    padding: 14px 12px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative;
+  }
+  .sdg-tile:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+  .sdg-tile .sdg-num { font-size: 22px; font-weight: 700; color: rgba(255,255,255,0.9); line-height: 1; }
+  .sdg-tile .sdg-name { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.85); margin-top: 6px; line-height: 1.3; }
+  .sdg-tile .sdg-desc { font-size: 11px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+  .sdg-tile.relevant::after {
+    content: '✓';
+    position: absolute;
+    top: 8px; right: 10px;
+    font-size: 14px;
+    color: rgba(255,255,255,0.9);
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+
+  /* SIGNAL TABLE */
+  .signal-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 16px 0; }
+  .signal-table thead tr { background: var(--ink); color: #fff; }
+  .signal-table thead th { padding: 11px 14px; text-align: left; font-weight: 500; letter-spacing: 0.02em; }
+  .signal-table tbody tr { border-bottom: 1px solid var(--rule); }
+  .signal-table tbody tr:nth-child(even) { background: #fafaf7; }
+  .signal-table tbody td { padding: 11px 14px; color: var(--ink); }
+  .sdg-pill {
+    display: inline-block;
+    border-radius: 4px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .authentic { color: var(--green); font-weight: 600; }
+  .wash { color: var(--red); font-weight: 600; }
+
+  /* SPOTTING GUIDE */
+  .spotting {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .spot-card {
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .spot-card.authentic-side { background: var(--green-light); border: 1px solid #95d5b2; }
+  .spot-card.wash-side { background: var(--red-light); border: 1px solid #f5c6cb; }
+  .spot-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  .spot-card.authentic-side h3 { color: var(--green); }
+  .spot-card.wash-side h3 { color: var(--red); }
+  .spot-card ul { padding-left: 16px; }
+  .spot-card li { font-size: 13.5px; color: #3c3c58; margin-bottom: 5px; }
+
+  /* BRAND SCENARIO */
+  .brand-card {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .brand-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-icon {
+    width: 44px; height: 44px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .brand-header h3 { font-size: 17px; font-weight: 600; }
+  .brand-header p { font-size: 13px; color: var(--mid); }
+  .brand-body { padding: 20px 24px; }
+  .post-block {
+    background: var(--warm);
+    border-radius: 6px;
+    padding: 16px;
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.6;
+    margin-bottom: 14px;
+    position: relative;
+    border-left: 3px solid transparent;
+  }
+  .post-block .post-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mid); margin-bottom: 6px; }
+  .listening-signals { margin-top: 12px; }
+  .signal-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--mid);
+    margin: 3px 4px 3px 0;
+  }
+  .signal-tag .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  /* QUIZ TILES */
+  .quiz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .quiz-option {
+    border: 2px solid var(--rule);
+    border-radius: 8px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.18s;
+    background: #fff;
+  }
+  .quiz-option:hover { border-color: var(--green); background: var(--green-light); }
+  .quiz-option.selected-correct { border-color: var(--green); background: var(--green-light); }
+  .quiz-option.selected-wrong { border-color: var(--red); background: var(--red-light); }
+  .quiz-option.reveal-correct { border-color: var(--green); background: var(--green-light); }
+  .quiz-option h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .quiz-option p { font-size: 13px; color: var(--mid); }
+  .quiz-result { display: none; margin-top: 14px; padding: 14px 18px; border-radius: 6px; font-size: 14px; line-height: 1.6; }
+  .quiz-result.show { display: block; }
+  .quiz-result.correct { background: var(--green-light); border-left: 3px solid var(--green); color: #1b4332; }
+  .quiz-result.incorrect { background: var(--orange-light); border-left: 3px solid var(--orange); color: #7c3200; }
+
+  /* TASKS */
+  .task-header {
+    background: var(--ink);
+    border-radius: 10px;
+    padding: 32px;
+    color: #fff;
+    margin-bottom: 24px;
+  }
+  .task-header h2 { font-family: 'Lora', serif; font-size: 24px; margin-bottom: 8px; }
+  .task-header p { color: rgba(255,255,255,0.65); font-size: 15px; }
+
+  .task-card {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 26px 28px;
+    margin-bottom: 20px;
+  }
+  .task-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .task-num {
+    width: 28px; height: 28px;
+    background: var(--green);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .task-title { font-size: 15px; font-weight: 600; }
+  .task-card p { font-size: 15px; color: #3c3c58; margin-bottom: 14px; }
+
+  textarea {
+    width: 100%;
+    border: 1.5px solid var(--rule);
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-family: 'Sora', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--cream);
+    resize: vertical;
+    min-height: 100px;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { outline: none; border-color: var(--green); }
+  textarea::placeholder { color: #a0a0bc; }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    padding: 9px 20px;
+    border-radius: 6px;
+    border: none;
+    font-family: 'Sora', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover { background: #1a5235; }
+  .btn-outline { background: transparent; color: var(--green); border: 1.5px solid var(--green); }
+  .btn-outline:hover { background: var(--green-light); }
+  .btn-ghost { background: transparent; color: var(--mid); border: 1.5px solid var(--rule); }
+  .btn-ghost:hover { background: var(--warm); }
+
+  .feedback {
+    display: none;
+    margin-top: 14px;
+    padding: 14px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--green-light); border-left: 3px solid var(--green); color: #1b4332; }
+  .feedback.tip { background: var(--orange-light); border-left: 3px solid var(--orange); color: #7c3200; }
+
+  .model-answer {
+    display: none;
+    margin-top: 14px;
+    padding: 18px 22px;
+    background: var(--blue-light);
+    border: 1px solid #b8c9e8;
+    border-radius: 6px;
+  }
+  .model-answer.show { display: block; }
+  .model-answer .ma-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); margin-bottom: 10px; }
+  .model-answer p { font-size: 14px; color: #1a2a4a; line-height: 1.7; }
+
+  .callout {
+    border-left: 4px solid var(--orange);
+    background: var(--orange-light);
+    padding: 14px 18px;
+    border-radius: 0 6px 6px 0;
+    margin: 18px 0;
+    font-size: 14px;
+    color: #7c3200;
+  }
+  .callout strong { color: var(--orange); }
+
+  .progress-bar {
+    height: 5px;
+    background: var(--rule);
+    border-radius: 3px;
+    margin: 32px 0 0;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+    width: 0;
+  }
+  .progress-label { font-size: 12px; color: var(--mid); margin-top: 6px; text-align: right; }
+
+  .completion {
+    display: none;
+    background: var(--green);
+    border-radius: 10px;
+    padding: 48px;
+    text-align: center;
+    color: #fff;
+    margin: 24px 0;
+  }
+  .completion.show { display: block; }
+  .completion .icon { font-size: 44px; margin-bottom: 16px; }
+  .completion h3 { font-family: 'Lora', serif; font-size: 26px; margin-bottom: 8px; }
+  .completion p { font-size: 15px; opacity: 0.85; }
+
+  @media (max-width: 600px) {
+    .hero { padding: 40px 24px; }
+    .wrap { padding: 0 20px; }
+    .sdg-grid { grid-template-columns: repeat(2, 1fr); }
+    .spotting { grid-template-columns: 1fr; }
+    .quiz-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SDG colour strip -->
+<div class="sdg-strip">
+  <div class="sdg-chip" style="background:#e5243b"></div>
+  <div class="sdg-chip" style="background:#dda63a"></div>
+  <div class="sdg-chip" style="background:#4c9f38"></div>
+  <div class="sdg-chip" style="background:#c5192d"></div>
+  <div class="sdg-chip" style="background:#ff3a21"></div>
+  <div class="sdg-chip" style="background:#26bde2"></div>
+  <div class="sdg-chip" style="background:#fcc30b"></div>
+  <div class="sdg-chip" style="background:#a21942"></div>
+  <div class="sdg-chip" style="background:#fd6925"></div>
+  <div class="sdg-chip" style="background:#dd1367"></div>
+  <div class="sdg-chip" style="background:#fd9d24"></div>
+  <div class="sdg-chip" style="background:#bf8b2e"></div>
+  <div class="sdg-chip" style="background:#3f7e44"></div>
+  <div class="sdg-chip" style="background:#0a97d9"></div>
+  <div class="sdg-chip" style="background:#56c02b"></div>
+  <div class="sdg-chip" style="background:#00689d"></div>
+  <div class="sdg-chip" style="background:#19486a"></div>
+</div>
+
+<div class="hero">
+  <div class="hero-circles">
+    <div class="hero-circle" style="width:300px;height:300px;top:-80px;right:-60px;background:#4c9f38;"></div>
+    <div class="hero-circle" style="width:200px;height:200px;bottom:-40px;left:80px;background:#bf8b2e;"></div>
+  </div>
+  <div class="hero-content">
+    <span class="badge">Week 4 · Activity 3 · MKTG1419</span>
+    <h1>Identifying SDG Themes in Social Listening Data</h1>
+    <p>Learn to spot sustainability signals in brand conversations — and distinguish genuine commitment from performative greenwashing.</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- BACKGROUND -->
+  <section class="section">
+    <div class="label">Background — SDGs and Brand Listening</div>
+
+    <div class="card">
+      <h2>What Are SDGs, and Why Does Social Listening Reveal Them?</h2>
+      <p>The UN Sustainable Development Goals (SDGs) are 17 global targets — covering environmental, social, and economic challenges — set for nations and industries to achieve by 2030. Brands increasingly weave SDG language into their communications, both authentically and performatively.</p>
+      <br>
+      <p>Social listening lets analysts track how SDG-related themes appear in <em>organic public conversation</em> — not just what brands say about themselves, but what consumers, journalists, and critics say about brands' sustainability commitments. This matters because:</p>
+      <ul style="margin-top:10px">
+        <li>SDG-aligned communication builds <strong>brand legitimacy and trust</strong> when backed by action</li>
+        <li>Brands that make sustainability claims without follow-through face <strong>greenwashing accusations</strong> and public backlash</li>
+        <li>Social and environmental SDGs (e.g., equality, climate, partnerships) <strong>dominate social media conversations</strong> globally</li>
+        <li>Over 70% of green claims in major brand communications have been found to be <strong>misleading</strong> in recent audits (Kwon et al., 2023)</li>
+      </ul>
+    </div>
+
+    <div class="label" style="margin-top:32px;">Key SDGs Commonly Appearing in Brand Conversations</div>
+
+    <div class="sdg-grid">
+      <div class="sdg-tile relevant" style="background:#4c9f38;" title="Good Health & Well-Being">
+        <div class="sdg-num">3</div>
+        <div class="sdg-name">Good Health & Well-Being</div>
+        <div class="sdg-desc">Health products, wellness claims, ingredient safety</div>
+      </div>
+      <div class="sdg-tile relevant" style="background:#ff3a21;" title="Clean Water">
+        <div class="sdg-num">6</div>
+        <div class="sdg-name">Clean Water & Sanitation</div>
+        <div class="sdg-desc">Water use in production, sourcing transparency</div>
+      </div>
+      <div class="sdg-tile relevant" style="background:#a21942;" title="Decent Work">
+        <div class="sdg-num">8</div>
+        <div class="sdg-name">Decent Work & Growth</div>
+        <div class="sdg-desc">Fair wages, supply chain labour, worker rights</div>
+      </div>
+      <div class="sdg-tile" style="background:#fd6925;">
+        <div class="sdg-num">9</div>
+        <div class="sdg-name">Industry & Innovation</div>
+        <div class="sdg-desc">Sustainable production technology, innovation claims</div>
+      </div>
+      <div class="sdg-tile" style="background:#dd1367;">
+        <div class="sdg-num">10</div>
+        <div class="sdg-name">Reduced Inequalities</div>
+        <div class="sdg-desc">Diversity, inclusion, equity in marketing</div>
+      </div>
+      <div class="sdg-tile relevant" style="background:#bf8b2e;" title="Responsible Consumption">
+        <div class="sdg-num">12</div>
+        <div class="sdg-name">Responsible Consumption</div>
+        <div class="sdg-desc">Sustainable packaging, waste reduction, circular economy</div>
+      </div>
+      <div class="sdg-tile relevant" style="background:#3f7e44;" title="Climate Action">
+        <div class="sdg-num">13</div>
+        <div class="sdg-name">Climate Action</div>
+        <div class="sdg-desc">Carbon footprint, emissions, net zero claims</div>
+      </div>
+      <div class="sdg-tile relevant" style="background:#56c02b;" title="Life on Land">
+        <div class="sdg-num">15</div>
+        <div class="sdg-name">Life on Land</div>
+        <div class="sdg-desc">Biodiversity, sustainable farming, natural ingredient sourcing</div>
+      </div>
+    </div>
+
+    <p style="font-size:12.5px;color:var(--mid);margin-top:-4px;">✓ = SDGs most commonly appearing in FMCG, F&amp;B, and personal care brand conversations in Southeast Asia. Tap a tile to explore.</p>
+  </section>
+
+  <!-- AUTHENTIC vs GREENWASHING -->
+  <section class="section">
+    <div class="label">Authentic Commitment vs. Greenwashing</div>
+
+    <div class="card">
+      <h2>Greenwashing: The Core Distinction</h2>
+      <p>Greenwashing occurs when a brand's sustainability communication exceeds, misrepresents, or is disconnected from its actual practice. In social listening, you are not just counting SDG-related keywords — you are assessing the <em>gap between what is said and what is done</em>.</p>
+    </div>
+
+    <div class="spotting">
+      <div class="spot-card authentic-side">
+        <h3>✓ Signals of Authentic Commitment</h3>
+        <ul>
+          <li>Specific, measurable claims: "Reduced plastic by 40% since 2022"</li>
+          <li>Third-party verification: B Corp certified, ISO 14001</li>
+          <li>Progress reporting including setbacks: transparent about targets not yet met</li>
+          <li>Consumer discussion aligns with brand claims</li>
+          <li>Consistently mentioned across time — not just around Earth Day</li>
+          <li>Actions visible in supply chain or product changes, not just messaging</li>
+        </ul>
+      </div>
+      <div class="spot-card wash-side">
+        <h3>✗ Signals of Greenwashing</h3>
+        <ul>
+          <li>Vague or unverifiable claims: "eco-friendly," "green," "natural"</li>
+          <li>SDG mentions clustered around awareness days only</li>
+          <li>No measurable targets, timelines, or third-party evidence</li>
+          <li>Consumer backlash: terms like "giả tạo" (fake), "performative"</li>
+          <li>Mismatch: claims sustainable packaging but increases total plastic</li>
+          <li>No mention of sustainability in operational reporting or investor docs</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>When listening:</strong> look at <em>when</em> sustainability mentions spike (only during campaigns = suspicious), <em>what consumers say back</em> (backlash terms?), and whether there is any <em>independent verification</em> of the claims in the conversation.
+    </div>
+  </section>
+
+  <!-- SIGNAL TABLE -->
+  <section class="section">
+    <div class="label">Listening Signals — What to Look For</div>
+
+    <p style="font-size:15px; color:var(--mid); margin-bottom:20px;">When analysing listening data for SDG themes, these are the keyword categories and signal types to identify:</p>
+
+    <table class="signal-table">
+      <thead>
+        <tr>
+          <th>SDG Area</th>
+          <th>Common Keywords to Listen For</th>
+          <th>Authentic Signal</th>
+          <th>Greenwashing Signal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="sdg-pill" style="background:#4c9f38">SDG 3</span><br>Health</td>
+          <td>clean ingredients, lành tính, organic, no chemicals, wellness</td>
+          <td class="authentic">Third-party testing cited; dermatologist endorsement</td>
+          <td class="wash">"Natural" with no ingredient list; vague wellness claims</td>
+        </tr>
+        <tr>
+          <td><span class="sdg-pill" style="background:#bf8b2e">SDG 12</span><br>Consumption</td>
+          <td>sustainable packaging, recyclable, refillable, zero-waste, giảm rác</td>
+          <td class="authentic">% plastic reduced with year; shift to refill format launched</td>
+          <td class="wash">Green packaging logo; no data on total material use</td>
+        </tr>
+        <tr>
+          <td><span class="sdg-pill" style="background:#3f7e44">SDG 13</span><br>Climate</td>
+          <td>carbon neutral, emissions, net zero, phát thải, climate commitment</td>
+          <td class="authentic">Science-Based Targets certified; scope 1/2/3 disclosed</td>
+          <td class="wash">"Carbon neutral" claim with carbon credits but no reduction plan</td>
+        </tr>
+        <tr>
+          <td><span class="sdg-pill" style="background:#56c02b">SDG 15</span><br>Land</td>
+          <td>sustainable farming, biodiversity, nguồn gốc tự nhiên, organic sourcing</td>
+          <td class="authentic">Named supplier regions; Rainforest Alliance certification</td>
+          <td class="wash">"Farm to table" with no sourcing verification or traceability</td>
+        </tr>
+        <tr>
+          <td><span class="sdg-pill" style="background:#a21942">SDG 8</span><br>Work</td>
+          <td>fair trade, lương công bằng, worker rights, supply chain transparency</td>
+          <td class="authentic">Published audit reports; named NGO partnerships</td>
+          <td class="wash">Generic "ethical sourcing" claim with no audit trail published</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SCENARIO BRANDS -->
+  <section class="section">
+    <div class="label">Scenario — Three Brands, Three Approaches</div>
+    <p style="font-size:15px;color:var(--mid);margin-bottom:24px;">Below are three illustrative social media posts from Vietnamese brands, alongside the associated listening signals from a social media listening tool. Analyse each before completing the tasks.</p>
+
+    <!-- Brand A -->
+    <div class="brand-card">
+      <div class="brand-header">
+        <div class="brand-icon" style="background:#e8f5e9;">🌿</div>
+        <div>
+          <h3>GreenLeaf Tea Co.</h3>
+          <p>Vietnamese premium tea brand · Instagram post</p>
+        </div>
+      </div>
+      <div class="brand-body">
+        <div class="post-block" style="border-left-color:#4c9f38">
+          <div class="post-label">Brand Post (translated)</div>
+          "Our farmers in Lâm Đồng have been practising pesticide-free cultivation for 12 years. This quarter, we completed our third-party soil health audit — results are published in our 2025 Sustainability Report. Our packaging is now 80% post-consumer recycled plastic. Progress, not perfection. 🌱 #SDG12 #SDG15"
+        </div>
+        <div class="listening-signals">
+          <p style="font-size:13px;font-weight:600;color:var(--mid);margin-bottom:8px;">Listening tool signals around this post:</p>
+          <span class="signal-tag"><span class="dot" style="background:var(--green)"></span>Positive 78%</span>
+          <span class="signal-tag"><span class="dot" style="background:#b8b8d0"></span>470 mentions</span>
+          <span class="signal-tag"><span class="dot" style="background:var(--green)"></span>"credible" — 34 mentions</span>
+          <span class="signal-tag"><span class="dot" style="background:var(--green)"></span>"trà sạch" (clean tea) — top keyword</span>
+          <span class="signal-tag"><span class="dot" style="background:#b8b8d0"></span>Shared by 2 sustainability NGOs</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Brand B -->
+    <div class="brand-card">
+      <div class="brand-header">
+        <div class="brand-icon" style="background:#fff8e1;">☀️</div>
+        <div>
+          <h3>SunBloom Beverages</h3>
+          <p>Mass-market F&B brand · Facebook post</p>
+        </div>
+      </div>
+      <div class="brand-body">
+        <div class="post-block" style="border-left-color:#dda63a">
+          <div class="post-label">Brand Post (translated)</div>
+          "This Earth Day, SunBloom is proud to be a green brand committed to the planet 🌍 We believe in a sustainable future for Vietnam. Together we can make a difference! 💚 #EarthDay #GoGreen #Sustainable"
+        </div>
+        <div class="listening-signals">
+          <p style="font-size:13px;font-weight:600;color:var(--mid);margin-bottom:8px;">Listening tool signals around this post:</p>
+          <span class="signal-tag"><span class="dot" style="background:#f6c90e"></span>Mixed sentiment — 44% positive, 38% negative</span>
+          <span class="signal-tag"><span class="dot" style="background:#b8b8d0"></span>812 mentions</span>
+          <span class="signal-tag"><span class="dot" style="background:#c0392b"></span>"greenwashing" — 41 mentions</span>
+          <span class="signal-tag"><span class="dot" style="background:#c0392b"></span>"giả tạo" (fake/performative) — 28 mentions</span>
+          <span class="signal-tag"><span class="dot" style="background:#c0392b"></span>Post silent for 364 days prior</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Brand C -->
+    <div class="brand-card">
+      <div class="brand-header">
+        <div class="brand-icon" style="background:#e3f2fd;">🌊</div>
+        <div>
+          <h3>AquaPure Water</h3>
+          <p>Premium bottled water brand · TikTok + news coverage</p>
+        </div>
+      </div>
+      <div class="brand-body">
+        <div class="post-block" style="border-left-color:#1565c0">
+          <div class="post-label">Brand Post + News Coverage (translated)</div>
+          "AquaPure is switching to 100% plant-based bottles by Q4 2025. We've partnered with WWF Vietnam to fund watershed restoration in the Mekong Delta. Our 2030 commitment: net positive water impact."<br><br>
+          <em style="font-size:13px;color:var(--mid);">[News coverage note: AquaPure's current production uses 14% more water than 2022 baseline. The plant-based bottle supplier is not yet confirmed. WWF Vietnam partnership unverified by WWF public records.]</em>
+        </div>
+        <div class="listening-signals">
+          <p style="font-size:13px;font-weight:600;color:var(--mid);margin-bottom:8px;">Listening tool signals around this post:</p>
+          <span class="signal-tag"><span class="dot" style="background:var(--green)"></span>Positive 62%</span>
+          <span class="signal-tag"><span class="dot" style="background:#b8b8d0"></span>1,240 mentions</span>
+          <span class="signal-tag"><span class="dot" style="background:#c0392b"></span>Investigative blog post: "claims vs reality" — 180 shares</span>
+          <span class="signal-tag"><span class="dot" style="background:#c0392b"></span>"chưa xác minh" (unverified) — rising keyword</span>
+          <span class="signal-tag"><span class="dot" style="background:#f6c90e"></span>WWF Vietnam: no comment issued</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPREHENSION QUIZ -->
+  <section class="section">
+    <div class="label">Quick Check — Before the Writing Tasks</div>
+
+    <!-- Q1 -->
+    <div class="card" style="margin-bottom:20px;" id="q1">
+      <h2 style="font-size:17px;margin-bottom:14px;">Question 1: Which brand's SDG communication shows the strongest evidence of authentic commitment based on the listening data?</h2>
+      <div class="quiz-grid">
+        <div class="quiz-option" onclick="quiz(1,'a','a')"><h4>A. GreenLeaf Tea Co.</h4><p>Third-party audit, specific metrics, NGO sharing, consistent positive sentiment</p></div>
+        <div class="quiz-option" onclick="quiz(1,'b','a')"><h4>B. SunBloom Beverages</h4><p>High mention volume, broad Earth Day reach, aspirational sustainability language</p></div>
+        <div class="quiz-option" onclick="quiz(1,'c','a')"><h4>C. AquaPure Water</h4><p>Strong future commitments, WWF partnership announcement, good positive sentiment</p></div>
+        <div class="quiz-option" onclick="quiz(1,'d','a')"><h4>D. Cannot determine</h4><p>Listening data alone is insufficient to judge SDG authenticity</p></div>
+      </div>
+      <div class="quiz-result" id="q1-result"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="card" id="q2">
+      <h2 style="font-size:17px;margin-bottom:14px;">Question 2: AquaPure Water has 62% positive sentiment despite evidence suggesting its claims may be misleading. What does this highlight about listening data interpretation?</h2>
+      <div class="quiz-grid">
+        <div class="quiz-option" onclick="quiz(2,'a','b')"><h4>A. Positive sentiment confirms authenticity</h4><p>The majority view usually reflects the truth of a brand's position</p></div>
+        <div class="quiz-option" onclick="quiz(2,'b','b')"><h4>B. Sentiment scores need triangulation</h4><p>Raw sentiment must be verified against independent sources and news coverage before drawing conclusions</p></div>
+        <div class="quiz-option" onclick="quiz(2,'c','b')"><h4>C. 62% positive is too low to matter</h4><p>Brands should only act on sentiment above 75%</p></div>
+        <div class="quiz-option" onclick="quiz(2,'d','b')"><h4>D. Negative signals can be ignored</h4><p>If the majority are positive, minority signals are not strategically meaningful</p></div>
+      </div>
+      <div class="quiz-result" id="q2-result"></div>
+    </div>
+  </section>
+
+  <!-- WRITING TASKS -->
+  <section class="section">
+    <div class="task-header">
+      <h2>Writing Tasks</h2>
+      <p>Use the three brand scenarios and your background knowledge to complete each task. Responses should follow the Observation → Analysis → Insight structure and include at least one academic or industry citation.</p>
+    </div>
+
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">0 of 3 tasks submitted</div>
+
+    <!-- Task 1 -->
+    <div class="task-card" style="margin-top:24px;">
+      <div class="task-meta"><div class="task-num">1</div><div class="task-title">SDG Theme Identification</div></div>
+      <p>For GreenLeaf Tea Co., identify which specific SDG(s) are present in the brand's conversation based on the listening data. Name the SDG(s), quote the specific signals from the data that indicate their presence, and explain why these SDG themes are appearing authentically (vs. performatively) in this case.</p>
+      <textarea id="t1" placeholder="The listening data for GreenLeaf Tea Co. reveals two SDG themes... SDG 15 (Life on Land) is indicated by... SDG 12 (Responsible Consumption) is evidenced by... These signals suggest authentic commitment because..." rows="6"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-green" onclick="checkTask(1)">Submit</button>
+        <button class="btn btn-outline" onclick="toggleModel(1)">Model Answer</button>
+        <button class="btn btn-ghost" onclick="clearTask(1)">Clear</button>
+      </div>
+      <div class="feedback" id="t1-fb"></div>
+      <div class="model-answer" id="t1-model">
+        <div class="ma-label">Model Answer</div>
+        <p>The listening data for GreenLeaf Tea Co. reveals two clearly evidenced SDG themes. <strong>SDG 15 (Life on Land)</strong> is indicated by organic keyword associations including "trà sạch" (clean tea), references to pesticide-free farming, and the brand's citation of a completed third-party soil health audit — all of which suggest a grounded environmental commitment linked to agricultural practice rather than abstract claims. <strong>SDG 12 (Responsible Consumption and Production)</strong> is signalled by the brand's disclosure of an 80% post-consumer recycled plastic packaging target with a measurable percentage — a specific, verifiable claim that contrasts with the vague language typical of greenwashing. These signals suggest authentic commitment rather than performative positioning because: the brand discloses independent third-party verification, provides time-anchored metrics, and the listening tool shows the post being amplified by sustainability NGOs — an external credibility signal consistent with the literature on legitimacy theory, which holds that third-party endorsement reduces consumer scepticism toward corporate sustainability claims (Shayan et al., 2022).</p>
+      </div>
+    </div>
+
+    <!-- Task 2 -->
+    <div class="task-card">
+      <div class="task-meta"><div class="task-num">2</div><div class="task-title">Greenwashing Detection</div></div>
+      <p>Analyse SunBloom Beverages' listening data. Write a 4–6 sentence paragraph explaining whether the signals indicate greenwashing — and why. Use the Observation → Analysis → Insight framework. What should the brand do differently? Cite at least one source.</p>
+      <textarea id="t2" placeholder="SunBloom Beverages' listening data reveals a concerning pattern... The 38% negative sentiment, combined with 41 mentions of 'greenwashing'... This indicates that the brand's Earth Day post... The absence of... suggests that... To address this, the brand should..." rows="6"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-green" onclick="checkTask(2)">Submit</button>
+        <button class="btn btn-outline" onclick="toggleModel(2)">Model Answer</button>
+        <button class="btn btn-ghost" onclick="clearTask(2)">Clear</button>
+      </div>
+      <div class="feedback" id="t2-fb"></div>
+      <div class="model-answer" id="t2-model">
+        <div class="ma-label">Model Answer</div>
+        <p>SunBloom Beverages' listening data <em>reveals</em> strong indicators of greenwashing in its Earth Day communication. The 38% negative sentiment rate — combined with 41 direct mentions of "greenwashing" and 28 uses of "giả tạo" (fake/performative) — <em>indicates</em> that a significant proportion of engaged audiences actively distrust the brand's sustainability narrative. The listening data also shows that this post was the brand's sole sustainability-related communication in at least 364 days, which <em>suggests</em> that the Earth Day timing was opportunistic rather than embedded in a consistent strategic commitment — a pattern consistent with Kwon et al.'s (2023) finding that over 70% of green claims in brand communications are misleading, frequently characterised by sporadic, occasion-driven posting. The absence of any specific metrics, third-party certification, or measurable target in the post's content leaves the claim strategically hollow and reputationally vulnerable. To shift this perception, SunBloom would need to move from aspirational language to disclosed, verifiable action — publishing specific targets, independent audit results, and a roadmap that extends beyond awareness moments.</p>
+      </div>
+    </div>
+
+    <!-- Task 3 -->
+    <div class="task-card">
+      <div class="task-meta"><div class="task-num">3</div><div class="task-title">Critical Listening Analysis — AquaPure Water</div></div>
+      <p>AquaPure Water has the highest mention volume (1,240) and 62% positive sentiment. A student in your group argues: "This brand is winning the sustainability conversation — the listening data proves it." Write a 4–6 sentence response that critically evaluates this claim using the full range of listening signals available. What does the data <em>actually</em> reveal, and what are the risks ahead?</p>
+      <textarea id="t3" placeholder="While AquaPure's positive sentiment figure of 62% may initially suggest... However, a closer examination of the listening signals reveals... The presence of 'chưa xác minh' as a rising keyword, combined with... This indicates that the brand faces a credibility risk because... Research on greenwashing backlash suggests..." rows="6"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-green" onclick="checkTask(3)">Submit</button>
+        <button class="btn btn-outline" onclick="toggleModel(3)">Model Answer</button>
+        <button class="btn btn-ghost" onclick="clearTask(3)">Clear</button>
+      </div>
+      <div class="feedback" id="t3-fb"></div>
+      <div class="model-answer" id="t3-model">
+        <div class="ma-label">Model Answer</div>
+        <p>While AquaPure Water's 62% positive sentiment and 1,240 total mentions may superficially suggest a strong sustainability conversation, a more critical examination of the full listening dataset <em>reveals</em> a fragile and potentially deteriorating brand position. The rising frequency of "chưa xác minh" (unverified) as a keyword, combined with an investigative blog post accumulating 180 shares, <em>indicates</em> that a vocal and increasingly visible segment of online audiences is actively fact-checking AquaPure's claims — and finding gaps. Independent reporting confirms that AquaPure's water consumption has increased since 2022 and that its claimed WWF Vietnam partnership has not been publicly verified by WWF — a mismatch between stated commitment and verifiable action that is a defining characteristic of greenwashing (De Oliveira et al., 2021). This <em>suggests</em> that the current positive majority sentiment may be temporary: social media amplifies investigative content rapidly, and if the "claims vs. reality" narrative gains traction, AquaPure risks a reputational crisis disproportionate to its current vulnerability signals. The strategic risk is that trust, once lost on sustainability grounds, is particularly difficult to recover — as greenwashing accusations erode not only sustainability credentials but broader brand credibility across all categories.</p>
+      </div>
+    </div>
+
+    <div class="completion" id="completion">
+      <div class="icon">🌱</div>
+      <h3>Activity Complete!</h3>
+      <p>You've practised identifying SDG themes, detecting greenwashing signals, and critically interpreting sentiment data. Real-world listening analysis requires exactly this combination of skills: spotting the theme, questioning the evidence, and connecting to strategic risk.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+  const submitted = [false, false, false];
+  const quizAnswered = {};
+
+  function quiz(qNum, selected, correct) {
+    if (quizAnswered[qNum]) return;
+    quizAnswered[qNum] = true;
+    const container = document.getElementById(`q${qNum}`);
+    const opts = container.querySelectorAll('.quiz-option');
+    const result = document.getElementById(`q${qNum}-result`);
+    opts.forEach(o => o.style.pointerEvents = 'none');
+    const isCorrect = selected === correct;
+
+    opts.forEach(o => {
+      const letter = o.querySelector('h4').textContent.charAt(0).toLowerCase();
+      if (letter === correct) o.classList.add('reveal-correct');
+    });
+    const clickedOpt = [...opts].find(o => o.querySelector('h4').textContent.charAt(0).toLowerCase() === selected);
+    if (!isCorrect) clickedOpt.classList.add('selected-wrong');
+
+    if (isCorrect) {
+      result.className = 'quiz-result correct show';
+      if (qNum === 1) result.innerHTML = '<strong>Correct!</strong> GreenLeaf demonstrates authentic commitment through specific measurable claims (third-party soil audit, 80% recycled packaging), consistent sustainability communication, and independent NGO amplification — all contrasting with the vague aspirational language seen in the other brands.';
+      if (qNum === 2) result.innerHTML = '<strong>Correct!</strong> This is a core skill in listening analysis: a majority positive sentiment score does not confirm truth. AquaPure\'s case shows that sentiment must be triangulated with independent reporting, keyword trends, and institutional verification — the rising "chưa xác minh" signal is more strategically significant than the 62% positive headline.';
+    } else {
+      result.className = 'quiz-result incorrect show';
+      if (qNum === 1) result.innerHTML = 'Not quite. Review the signals carefully: GreenLeaf provides specific, third-party-verified data and receives NGO amplification — both strong authenticity indicators. SunBloom has high backlash. AquaPure has unverified claims. Option D misunderstands the role of listening — we <em>can</em> assess SDG authenticity from listening signals, even if imperfectly.';
+      if (qNum === 2) result.innerHTML = 'Not quite. The correct answer is B. Positive sentiment scores are useful starting points, but they can be generated by audiences who haven\'t yet seen the contradicting evidence. The real insight is in the <em>emerging</em> negative signals — the investigative blog, the "unverified" keyword — which are leading indicators of reputational risk, not lagging noise.';
+    }
+  }
+
+  function checkTask(n) {
+    const val = document.getElementById(`t${n}`).value.trim();
+    const fb = document.getElementById(`t${n}-fb`);
+    if (!val || val.length < 60) {
+      fb.className = 'feedback tip show';
+      fb.innerHTML = 'Your response is too brief. Aim for 4–6 sentences, a named SDG or specific signal from the data, and a cited source.';
+      return;
+    }
+    const lower = val.toLowerCase();
+    const hasSignal = lower.includes('sdg') || lower.includes('greenwash') || lower.includes('sentiment') || lower.includes('keyword') || lower.includes('mention') || lower.includes('signal') || lower.includes('listening');
+    const hasInsight = lower.includes('suggest') || lower.includes('indicat') || lower.includes('reveal') || lower.includes('imply') || lower.includes('therefore') || lower.includes('mean') || lower.includes('thus') || lower.includes('shows');
+    const hasCite = lower.includes('2024') || lower.includes('2025') || lower.includes('2023') || lower.includes('et al') || lower.includes('research') || lower.includes('according') || lower.includes('report') || lower.includes('study') || lower.includes('kwon') || lower.includes('shayan') || lower.includes('oliveira');
+
+    if (hasSignal && hasInsight && hasCite) {
+      fb.className = 'feedback good show';
+      fb.innerHTML = '<strong>Strong response!</strong> You\'ve referenced specific listening signals, used analytical language, and included a cited source. Compare with the model answer: did you connect the finding to a specific strategic implication or risk?';
+    } else if (!hasSignal) {
+      fb.className = 'feedback tip show';
+      fb.innerHTML = '<strong>Be more specific:</strong> Reference the actual listening data signals — e.g., specific keywords, sentiment percentages, mention volumes, or types of conversations appearing in the tool. General claims without grounding in the data are not yet analysis.';
+    } else if (!hasCite) {
+      fb.className = 'feedback tip show';
+      fb.innerHTML = '<strong>Add a source:</strong> Your analysis needs academic or industry support. Reference a specific study or report (e.g., Kwon et al., 2023 on greenwashing; Shayan et al., 2022 on SDG legitimacy).';
+    } else {
+      fb.className = 'feedback tip show';
+      fb.innerHTML = '<strong>Push to insight:</strong> Your response analyses the data — now complete the chain by explaining what this means strategically for the brand. Use "suggests," "indicates," or "reveals."';
+    }
+
+    if (!submitted[n-1]) { submitted[n-1] = true; updateProgress(); }
+  }
+
+  function toggleModel(n) {
+    document.getElementById(`t${n}-model`).classList.toggle('show');
+  }
+
+  function clearTask(n) {
+    document.getElementById(`t${n}`).value = '';
+    document.getElementById(`t${n}-fb`).className = 'feedback';
+    document.getElementById(`t${n}-model`).className = 'model-answer';
+  }
+
+  function updateProgress() {
+    const count = submitted.filter(Boolean).length;
+    document.getElementById('progressFill').style.width = (count/3*100) + '%';
+    document.getElementById('progressLabel').textContent = `${count} of 3 tasks submitted`;
+    if (count === 3) document.getElementById('completion').classList.add('show');
+  }
+</script>
+</body>
+</html>
